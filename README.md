@@ -6,8 +6,8 @@
 > two channels (stable and dev).
 
 <!-- versions:badges -->
-[![opentui-js](https://img.shields.io/badge/opentui--js-@androidtui%400.9.7-green.svg)](https://www.npmjs.com/package/@androidtui/core)
-[![opentui-so](https://img.shields.io/badge/libopentui.so-@androidtui%400.9.7-green.svg)](https://www.npmjs.com/package/@androidtui/core-android-arm64)
+[![opentui-js](https://img.shields.io/badge/opentui--js-@androidtui%400.9.9-green.svg)](https://www.npmjs.com/package/@androidtui/core)
+[![opentui-so](https://img.shields.io/badge/libopentui.so-@androidtui%400.9.9-green.svg)](https://www.npmjs.com/package/@androidtui/core-android-arm64)
 <!-- /versions:badges -->
 
 ## Screenshots
@@ -171,8 +171,8 @@ release. The other channel lives on its own branch
 | Component | Version |
 |---|---|
 | opencode (upstream) | `2.4.3` |
-| `@opentui/{core,keymap,solid}` (JS, via `@androidtui`) | `0.9.7` |
-| `@androidtui/core-android-arm64` (native `.so`) | `0.9.7` |
+| `@opentui/{core,keymap,solid}` (JS, via `@androidtui`) | `0.9.9` |
+| `@androidtui/core-android-arm64` (native `.so`) | `0.9.9` |
 | `bun-termux` runtime | `1.4.5-patched` ([bd-loser/bun-termux](https://github.com/bd-loser/bun-termux)) |
 | `bun-pty` (Bionic pty `.so`, embedded) | `0.4.11` ([release asset](https://github.com/bd-loser/bun-termux/releases/tag/bun-pty-v0.4.11)) |
 
