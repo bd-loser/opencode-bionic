@@ -2,11 +2,11 @@
   "$schema": "./versions.schema.json",
   "opencode": "2.4.4",
   "opentui": {
-    "core": "0.9.9",
-    "keymap": "0.9.9",
-    "solid": "0.9.9",
-    "react": "0.9.9",
-    "androidArm64Native": "0.9.9"
+    "core": "0.9.10",
+    "keymap": "0.9.10",
+    "solid": "0.9.10",
+    "react": "0.9.10",
+    "androidArm64Native": "0.9.10"
   },
   "bunTermux": {
     "version": "1.4.5-patched",
