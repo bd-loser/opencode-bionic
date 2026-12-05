@@ -1,6 +1,6 @@
 {
   "$schema": "./versions.schema.json",
-  "opencode": "2.4.4",
+  "opencode": "2.4.5",
   "opentui": {
     "core": "0.9.12",
     "keymap": "0.9.12",
