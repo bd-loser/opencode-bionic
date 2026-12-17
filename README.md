@@ -5,6 +5,9 @@
 > VM, no root, no glibc. One self-contained binary, a signed apt repository,
 > two channels (stable and dev).
 
+**Ships the Rune Web UI** (stable & v1, since `v2.6.0`) — `opencode serve` opens
+upstream's Rust/WebGPU web client in your browser, alongside the native TUI.
+
 <!-- versions:badges -->
 [![opentui-js](https://img.shields.io/badge/opentui--js-@androidtui%400.9.17-green.svg)](https://www.npmjs.com/package/@androidtui/core)
 [![opentui-so](https://img.shields.io/badge/libopentui.so-@androidtui%400.9.17-green.svg)](https://www.npmjs.com/package/@androidtui/core-android-arm64)
