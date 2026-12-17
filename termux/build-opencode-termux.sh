@@ -59,7 +59,8 @@ set +e
 # build that toolchain, so build-on-runner.sh recovers the exact bundle
 # upstream embeds in its own release binary and hands it over as
 # OPENCODE_WEB_DIR; we embed only when that path is set (the app-assets patch
-# also degrades a missing bundle to a headless archive). dev skips it entirely.
+# also degrades a missing bundle to a headless archive). Every channel
+# embeds it when a bundle is available.
 WEB_UI_FLAG="--skip-web-ui"
 if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -n "${OPENCODE_WEB_DIR:-}" ]; then
   WEB_UI_FLAG=""

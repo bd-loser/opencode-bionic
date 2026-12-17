@@ -41,18 +41,18 @@ EOF
 chmod 0644 "$OUT_HOST/build-env.sh"
 
 # Rune Web: upstream replaced the old Vite packages/app web UI with a Rust/wasm
-# app whose toolchain termux-docker cannot reproduce. Recover the exact bundle
-# upstream already embeds in its own release binary (stable tag only — rolling
-# dev/v1 refs have no upstream asset) and hand it to the container as
-# OPENCODE_WEB_DIR so stable/v1 still ship the web UI.
-if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -z "${OPENCODE_UPSTREAM_REF:-}" ] && [ -n "${OPENCODE_VERSION:-}" ]; then
+# app whose toolchain termux-docker cannot reproduce. Recover the bundle
+# upstream already embeds in its own release binary and hand it to the container
+# as OPENCODE_WEB_DIR. Stable maps to its own tag; rolling dev builds reuse the
+# newest upstream stable bundle (they have no release of their own).
+if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -n "${OPENCODE_VERSION:-}" ]; then
   if bash "$GITHUB_WORKSPACE/termux/ci/fetch-web-bundle.sh" "$OUT_HOST/web"; then
     echo "export OPENCODE_WEB_DIR='/out/web'" >> "$OUT_HOST/build-env.sh"
   else
-    echo "::warning::could not fetch the upstream Rune Web bundle — building headless"
+    echo "::warning::could not fetch the Rune Web bundle — building headless"
   fi
 else
-  echo "web UI: not requested or no stable upstream tag to recover it from — headless"
+  echo "web UI: not requested — building headless"
 fi
 
 docker run --rm \
