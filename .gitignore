@@ -32,3 +32,6 @@ core
 .scripts/
 .direnv/
 .wrangler/
+
+# locally built binary (build artifact, never committed)
+/opencode
