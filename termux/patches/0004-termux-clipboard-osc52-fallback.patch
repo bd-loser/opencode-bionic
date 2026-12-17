@@ -1,0 +1,52 @@
+diff --git a/packages/tui/src/clipboard.ts b/packages/tui/src/clipboard.ts
+index 4cbafc0d..4504ad63 100644
+--- a/packages/tui/src/clipboard.ts
++++ b/packages/tui/src/clipboard.ts
+@@ -7,9 +7,29 @@ import {
+   type RendererClipboardBoundary,
+ } from "@opentui/core"
+ import type { ClipboardContent, ClipboardService } from "./context/clipboard"
++import { spawnSync } from "node:child_process"
+ 
+ export type OwnedClipboardService = Required<ClipboardService> & Readonly<{ dispose(): Promise<void> }>
+ 
++// Termux (Android) caps the single OSC 52 sequence OpenTUI writes to the
++// terminal, so a long payload is dropped while the write still reports
++// "attempted" — a false success. Termux:API's termux-clipboard-set is not
++// subject to that cap, so above a safe margin we use it and, when it is
++// missing, say so instead of claiming success.
++const TERMUX_OSC52_SAFE_BYTES = 12_000
++
++function isTermux(): boolean {
++  return process.platform === "android" || process.env.TERMUX_VERSION !== undefined
++}
++
++function termuxClipboardSet(text: string): boolean {
++  try {
++    return spawnSync("termux-clipboard-set", { input: text, timeout: 3_000 }).status === 0
++  } catch {
++    return false
++  }
++}
++
+ export function createTuiClipboard(renderer: RendererClipboardBoundary): OwnedClipboardService {
+   return createClipboardAdapter(
+     createClipboard({
+@@ -53,7 +73,16 @@ export function createClipboardAdapter(clipboard: CoreClipboardService): OwnedCl
+     },
+     async write(text) {
+       // OpenTUI rejects NUL before any destination; host clipboard text cannot contain it.
+-      const result = await clipboard.writeText(text.replaceAll("\0", ""), {
++      const payload = text.replaceAll("\0", "")
++      // Termux drops OSC 52 payloads above its buffer while reporting success:
++      // route long copies through Termux:API and be honest when it is absent.
++      if (isTermux() && Buffer.byteLength(payload, "utf8") > TERMUX_OSC52_SAFE_BYTES) {
++        if (termuxClipboardSet(payload)) return
++        throw new Error(
++          "Clipboard text exceeds Termux's OSC 52 limit; install the Termux:API add-on (pkg install termux-api) for large copies",
++        )
++      }
++      const result = await clipboard.writeText(payload, {
+         destination: "all-available",
+         selection: "clipboard",
+       })
