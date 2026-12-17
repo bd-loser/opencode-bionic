@@ -15,7 +15,20 @@ set -euo pipefail
 OUT="${1:?usage: fetch-web-bundle.sh <out_dir>}"
 VERSION="${OPENCODE_VERSION:?OPENCODE_VERSION must be set}"
 ARCH="${OPENCODE_WEB_ARCH:-arm64}"
-TAG="v${VERSION#v}"
+
+# Stable maps 1:1 to an upstream release tag. Rolling dev builds have no release
+# of their own, so reuse the newest upstream stable bundle — the web UI is a
+# separate wasm app, and a stable bundle tracks dev within a minor.
+if printf '%s' "${VERSION#v}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+  TAG="v${VERSION#v}"
+  echo "→ web bundle source: upstream ${TAG} (exact)"
+else
+  TAG="$(curl -fsSL --retry 3 --connect-timeout 15 --max-time 60 \
+    'https://api.github.com/repos/anomalyco/opencode/releases?per_page=30' \
+    | python3 -c 'import json,re,sys; d=json.load(sys.stdin); print(next(r["tag_name"] for r in d if not r["prerelease"] and re.match(r"^v[0-9]+\.[0-9]+\.[0-9]+$", r["tag_name"])))')"
+  echo "→ web bundle source: newest upstream stable ${TAG} (rolling build ${VERSION})"
+fi
+[ -n "$TAG" ] || { echo "error: could not resolve an upstream web bundle tag" >&2; exit 1; }
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

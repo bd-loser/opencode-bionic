@@ -54,7 +54,21 @@ set +e
 # 2.2.0 moved target selection from argv to the OPENCODE_TARGET env (the argv
 # flag is ignored now, which would kick off all 12 platform builds and crash on
 # canary-bun baseline downloads):
-OPENCODE_TARGET=linux-arm64 "$BUN_BIN" run script/build.ts --skip-install --skip-web-ui
+# The embedded web UI is now "Rune Web": a Rust/wasm build of
+# packages/desktop/apps/web, embedded as a brotli archive. termux-docker cannot
+# build that toolchain, so build-on-runner.sh recovers the exact bundle
+# upstream embeds in its own release binary and hands it over as
+# OPENCODE_WEB_DIR; we embed only when that path is set (the app-assets patch
+# also degrades a missing bundle to a headless archive). Every channel
+# embeds it when a bundle is available.
+WEB_UI_FLAG="--skip-web-ui"
+if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -n "${OPENCODE_WEB_DIR:-}" ]; then
+  WEB_UI_FLAG=""
+  info "web UI: embedding prebuilt Rune Web bundle from $OPENCODE_WEB_DIR"
+else
+  info "web UI: skipped (no Rune Web bundle; \`opencode serve\` will 404 on /)"
+fi
+OPENCODE_TARGET=linux-arm64 "$BUN_BIN" run script/build.ts --skip-install $WEB_UI_FLAG
 BUILD_EXIT=$?
 set -e
 
