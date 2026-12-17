@@ -55,11 +55,11 @@ set +e
 # flag is ignored now, which would kick off all 12 platform builds and crash on
 # canary-bun baseline downloads):
 # The embedded web UI is now "Rune Web": a Rust/wasm build of
-# packages/desktop/apps/web, embedded as a brotli archive. That toolchain is
-# not available in termux-docker, so Termux builds embed a web UI only when
-# OPENCODE_WEB_DIR points at a bundle built elsewhere (the app-assets patch
-# also degrades a missing bundle to a headless archive). dev always skips it;
-# stable/v1 attempt the embed when a bundle is available.
+# packages/desktop/apps/web, embedded as a brotli archive. termux-docker cannot
+# build that toolchain, so build-on-runner.sh recovers the exact bundle
+# upstream embeds in its own release binary and hands it over as
+# OPENCODE_WEB_DIR; we embed only when that path is set (the app-assets patch
+# also degrades a missing bundle to a headless archive). dev skips it entirely.
 WEB_UI_FLAG="--skip-web-ui"
 if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -n "${OPENCODE_WEB_DIR:-}" ]; then
   WEB_UI_FLAG=""
