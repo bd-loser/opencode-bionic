@@ -364,9 +364,9 @@ jobs:
           OPENCODE_VERSION: ${{ steps.version.outputs.release }}
           OPENCODE_UPSTREAM_REF: ${{ steps.version.outputs.ref }}
           OPENCODE_CHANNEL: ${{ steps.version.outputs.channel }}
-          # stable and v1 ship the embedded web UI; dev stays lean (it
-          # rebuilds hourly, so +25 MB per rolling download is not worth it).
-          OPENCODE_WEB_UI: ${{ (steps.version.outputs.channel == 'stable' || steps.version.outputs.channel == 'v1') && '1' || '0' }}
+          # Every channel embeds the Rune Web UI when its bundle can be
+          # recovered (see termux/ci/fetch-web-bundle.sh).
+          OPENCODE_WEB_UI: '1'
         run: bash termux/ci/build-on-runner.sh
 
       - name: Package .deb
