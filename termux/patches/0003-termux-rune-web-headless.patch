@@ -1,0 +1,19 @@
+diff --git a/packages/cli/script/app-assets.ts b/packages/cli/script/app-assets.ts
+--- a/packages/cli/script/app-assets.ts
++++ b/packages/cli/script/app-assets.ts
+@@ -12,8 +12,15 @@
+   if (options?.skipBuild) return AppArchive.encode([])
+   const explicit = process.env.OPENCODE_WEB_DIR?.trim()
+   const root = explicit ? path.resolve(explicit) : DEFAULT_WEB_DIR
+   if (!existsSync(root)) {
++    // opentui/opencode-bionic (Termux/Bionic): the Rune Web bundle is a
++    // Rust/wasm build that cannot be produced inside termux-docker. Fall back
++    // to a headless (empty) archive instead of failing the whole build. Point
++    // OPENCODE_WEB_DIR at a prebuilt bundle to embed one.
++    if (process.platform === "android" || process.env.TERMUX_VERSION !== undefined) {
++      return AppArchive.encode([])
++    }
+     throw new Error(
+       `Rune Web bundle not found at ${root}. Build packages/desktop/apps/web (cd packages/desktop && pwsh scripts/web.ps1 -NoServe), set OPENCODE_WEB_DIR, or pass --skip-web-ui for a headless build.`,
+     )
+   }
