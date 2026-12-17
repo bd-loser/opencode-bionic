@@ -87,63 +87,6 @@ bash /workspace/termux/ci/prepare-build-tree.sh "${FETCH_ARGS[@]}"
 cd "$BUILD_ROOT"
 bun install
 
-# The embedded web UI (`vite build` in packages/app) runs through node-shebang
-# bins under node_modules/.bin (`#!/usr/bin/env node`). The container has no
-# node, Termux has no /usr/bin/env, and the build user cannot create one
-# (root-owned /usr). Install node, then rewrite the bins the app build invokes
-# into Termux-bash wrappers that exec node directly.
-if [ "${OPENCODE_WEB_UI:-0}" = "1" ]; then
-  apt install -y nodejs-lts
-  node --version || { echo "error: node missing after nodejs-lts install" >&2; exit 1; }
-  NODE_BIN="${PREFIX:-/data/data/com.termux/files/usr}/bin/node"
-  FIXED=0
-  while IFS= read -r bin; do
-    # .bin entries are usually symlinks; read the resolved target's shebang.
-    target="$(readlink -f "$bin" 2>/dev/null || echo "$bin")"
-    head -1 "$target" 2>/dev/null | grep -qE '^#!/usr/bin/(env +)?node' || continue
-    printf '#!%s/bin/bash\nexec "%s" "%s" "$@"\n' \
-      "${PREFIX:-/data/data/com.termux/files/usr}" "$NODE_BIN" "$target" > "$bin.tmp.$$"
-    chmod +x "$bin.tmp.$$"
-    rm -f "$bin"
-    mv "$bin.tmp.$$" "$bin"
-    FIXED=$((FIXED+1))
-  done < <(find "$BUILD_ROOT" \( -type f -o -type l \) -path '*/node_modules/.bin/*' 2>/dev/null)
-  echo "→ rewrote $FIXED node-shebang bin(s) under node_modules/.bin"
-
-  # lightningcss (Vite's CSS engine, pulled in by Tailwind v4) ships prebuilt
-  # napi binaries per platform. `lightningcss-android-arm64` only exists from
-  # 1.30.2 on, while the app pins 1.30.1, so loading the vite config dies with
-  # "Cannot find module '../lightningcss.android-arm64.node'". Drop in the
-  # closest published android build — the binding surface is unchanged across
-  # patch releases.
-  LC_TMP="$(mktemp -d)"
-  while IFS= read -r lc_pkg; do
-    lc_dir="$(dirname "$lc_pkg")"
-    [ -f "$lc_dir/lightningcss.android-arm64.node" ] && continue
-    lc_ver="$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["version"])' "$lc_pkg")"
-    lc_pick="$(python3 - "$lc_ver" <<'PY'
-import json, sys, urllib.request
-installed = sys.argv[1]
-def meta(spec):
-    url = "https://registry.npmjs.org/lightningcss-android-arm64/" + spec
-    with urllib.request.urlopen(url, timeout=60) as r:
-        return json.load(r)
-try:
-    d = meta(installed)
-except Exception:
-    d = meta("latest")
-print(d["version"] + " " + d["dist"]["tarball"])
-PY
-)"
-    lc_use="${lc_pick%% *}"; lc_url="${lc_pick#* }"
-    echo "  lightningcss: lightningcss@$lc_ver -> android-arm64 $lc_use"
-    curl -fsSL --retry 3 --connect-timeout 15 --max-time 300 -o "$LC_TMP/lc.tgz" "$lc_url"
-    tar xzf "$LC_TMP/lc.tgz" -C "$LC_TMP"
-    cp "$LC_TMP/package/lightningcss.android-arm64.node" "$lc_dir/"
-  done < <(find "$BUILD_ROOT" -type f -path '*/node_modules/lightningcss/package.json' 2>/dev/null)
-  rm -rf "$LC_TMP"
-fi
-
 # Terminal sessions ride on bun-pty, whose npm prebuilt is glibc-linked
 # (libpthread.so.0) and cannot dlopen on Bionic. Overwrite the npm artifact
 # with the Bionic build published by bun-termux, matched to the bun-pty

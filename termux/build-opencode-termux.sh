@@ -54,15 +54,18 @@ set +e
 # 2.2.0 moved target selection from argv to the OPENCODE_TARGET env (the argv
 # flag is ignored now, which would kick off all 12 platform builds and crash on
 # canary-bun baseline downloads):
-# The embedded web UI is a Vite build of packages/app, embedded as a brotli
-# archive. It costs ~14s of build time and ~25 MB of binary size, so the
-# channel decides: stable/v1 ship it (OPENCODE_WEB_UI=1), dev skips it.
+# The embedded web UI is now "Rune Web": a Rust/wasm build of
+# packages/desktop/apps/web, embedded as a brotli archive. That toolchain is
+# not available in termux-docker, so Termux builds embed a web UI only when
+# OPENCODE_WEB_DIR points at a bundle built elsewhere (the app-assets patch
+# also degrades a missing bundle to a headless archive). dev always skips it;
+# stable/v1 attempt the embed when a bundle is available.
 WEB_UI_FLAG="--skip-web-ui"
-if [ "${OPENCODE_WEB_UI:-0}" = "1" ]; then
+if [ "${OPENCODE_WEB_UI:-0}" = "1" ] && [ -n "${OPENCODE_WEB_DIR:-}" ]; then
   WEB_UI_FLAG=""
-  info "web UI: enabled (packages/app is built and embedded)"
+  info "web UI: embedding prebuilt Rune Web bundle from $OPENCODE_WEB_DIR"
 else
-  info "web UI: skipped (no embedded app; \`opencode serve\` will 404 on /)"
+  info "web UI: skipped (no Rune Web bundle; \`opencode serve\` will 404 on /)"
 fi
 OPENCODE_TARGET=linux-arm64 "$BUN_BIN" run script/build.ts --skip-install $WEB_UI_FLAG
 BUILD_EXIT=$?
