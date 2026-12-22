@@ -1,5 +1,5 @@
 diff --git a/packages/tui/src/clipboard.ts b/packages/tui/src/clipboard.ts
-index 4cbafc0d..4504ad63 100644
+index 5753971..2844b91 100644
 --- a/packages/tui/src/clipboard.ts
 +++ b/packages/tui/src/clipboard.ts
 @@ -7,9 +7,29 @@ import {
@@ -32,12 +32,10 @@ index 4cbafc0d..4504ad63 100644
  export function createTuiClipboard(renderer: RendererClipboardBoundary): OwnedClipboardService {
    return createClipboardAdapter(
      createClipboard({
-@@ -53,7 +73,16 @@ export function createClipboardAdapter(clipboard: CoreClipboardService): OwnedCl
-     },
-     async write(text) {
+@@ -54,6 +74,14 @@ export function createClipboardAdapter(clipboard: CoreClipboardService): OwnedCl
+     async write(text, selections = ["clipboard"]) {
        // OpenTUI rejects NUL before any destination; host clipboard text cannot contain it.
--      const result = await clipboard.writeText(text.replaceAll("\0", ""), {
-+      const payload = text.replaceAll("\0", "")
+       const payload = text.replaceAll("\0", "")
 +      // Termux drops OSC 52 payloads above its buffer while reporting success:
 +      // route long copies through Termux:API and be honest when it is absent.
 +      if (isTermux() && Buffer.byteLength(payload, "utf8") > TERMUX_OSC52_SAFE_BYTES) {
@@ -46,7 +44,6 @@ index 4cbafc0d..4504ad63 100644
 +          "Clipboard text exceeds Termux's OSC 52 limit; install the Termux:API add-on (pkg install termux-api) for large copies",
 +        )
 +      }
-+      const result = await clipboard.writeText(payload, {
-         destination: "all-available",
-         selection: "clipboard",
-       })
+       const [first] = await Promise.allSettled(
+         selections.map((selection) => clipboard.writeText(payload, { destination: "all-available", selection })),
+       )
